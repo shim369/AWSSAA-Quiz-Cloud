@@ -1,0 +1,27 @@
+# AWSSAA-Quiz-Cloud
+
+AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の学習クイズを、ブラウザで使えるクラウド版にする個人開発。
+
+## 構成
+
+- フロント: React + Vite + TypeScript(S3 に配置)
+- バックエンド: API Gateway + Lambda(Python)+ DynamoDB
+- 配信: S3 + CloudFront(Basic 認証は CloudFront Functions)
+- 費用目標: 月1ドル未満(NAT Gateway・EC2・RDS・WAF は使わない)
+
+## 準備(段階0)
+
+1. AWS Budgets に月1ドルの予算 `monthly-1usd` を作成済み。
+2. IAM ユーザー `admin-shim` を作成し、CLI プロファイル `saa` を設定。
+   - 確認: `aws sts get-caller-identity --profile saa` の Arn が `user/admin-shim`
+3. `.env.example` をコピーして `.env` を作る(`.env` はコミットしない)。
+
+## 元に戻す方法
+
+- アクセスキーが漏れたら: IAM → ユーザー → セキュリティ認証情報で無効化して削除。
+- 課金が心配なら: Billing の無料プラン画面でクレジット残高を確認。
+
+## 注意
+
+- 無料プランは 2027-05-09 またはクレジット消化で終了。以降は継続可否を判断する。
+- 秘密情報(キー・パスワード・秘密のヘッダー値)はコミットしない。

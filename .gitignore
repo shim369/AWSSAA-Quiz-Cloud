@@ -1,0 +1,26 @@
+# 秘密情報
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+credentials
+
+# Node / Vite
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# AWS SAM
+.aws-sam/
+samconfig.toml.local
+
+# OS / エディタ
+.DS_Store
+.vscode/
+.idea/
