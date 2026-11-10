@@ -25,6 +25,24 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
   - 確認: `aws dynamodb describe-table --table-name saa-questions --profile saa`
   - 削除(元に戻す): `aws dynamodb delete-table --table-name saa-questions --profile saa`
 
+## 問題を返す Lambda(段階1-a)
+
+- コード: `backend/questions/app.py`(`GET /api/questions`、`?domain=cost` で絞り込み)
+- テスト(ローカル): `python3 -m unittest discover -s backend/questions -v` → `OK`
+- AWS 上のリソース(ap-northeast-1):
+  - IAM ロール `saa-questions-role`(`saa-questions` の Scan とログ出力のみ許可)
+  - Lambda 関数 `saa-questions`(Python 3.12、128MB、10秒、VPC 外)
+  - CloudWatch Logs `/aws/lambda/saa-questions`(保持7日)
+- 動作確認: `aws lambda invoke` にテスト用イベントを渡し、`count` が 38(cost 指定で 9)になる
+- 外部公開はしていない(API Gateway は段階1-c で作る)
+- 削除(元に戻す):
+  ```
+  aws lambda delete-function --function-name saa-questions --profile saa
+  aws logs delete-log-group --log-group-name /aws/lambda/saa-questions --profile saa
+  aws iam delete-role-policy --role-name saa-questions-role --policy-name saa-questions-access --profile saa
+  aws iam delete-role --role-name saa-questions-role --profile saa
+  ```
+
 ## 元に戻す方法
 
 - アクセスキーが漏れたら: IAM → ユーザー → セキュリティ認証情報で無効化して削除。
