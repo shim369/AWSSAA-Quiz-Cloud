@@ -16,6 +16,15 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
    - 確認: `aws sts get-caller-identity --profile saa` の Arn が `user/admin-shim`
 3. `.env.example` をコピーして `.env` を作る(`.env` はコミットしない)。
 
+## 問題データ(段階1-a)
+
+- 元データ: `data/exam_questions/*.yaml`(既存アプリからコピー。38問)
+- 変換: `python3 scripts/yaml_to_json.py` → `data/questions.json`
+  - 確認: 「38問を data/questions.json に書き出しました」と表示される
+- DynamoDB テーブル: `saa-questions`(キー `question_id`、オンデマンド、ap-northeast-1)
+  - 確認: `aws dynamodb describe-table --table-name saa-questions --profile saa`
+  - 削除(元に戻す): `aws dynamodb delete-table --table-name saa-questions --profile saa`
+
 ## 元に戻す方法
 
 - アクセスキーが漏れたら: IAM → ユーザー → セキュリティ認証情報で無効化して削除。
