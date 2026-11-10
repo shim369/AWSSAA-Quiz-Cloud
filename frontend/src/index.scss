@@ -1,0 +1,51 @@
+// デザイントークン(色・角丸・影)。ライト/ダークをここだけで切り替える。
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --text: #1b2433;
+  --text-sub: #5b6678;
+  --border: #dde3ed;
+  --nav: #232f3e; // AWS 風の紺
+  --accent: #ff9900; // AWS 風のオレンジ
+  --accent-ink: #1b2433;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 8px 24px rgb(16 24 40 / 6%);
+  --radius: 16px;
+
+  // 分野ごとの色
+  --c-secure: #d13212;
+  --c-resilient: #0972d3;
+  --c-performant: #6b3fd4;
+  --c-cost: #1d8102;
+
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1520;
+    --surface: #182130;
+    --text: #e8edf5;
+    --text-sub: #9aa7bb;
+    --border: #2a3649;
+    --nav: #0b1018;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 30%);
+
+    --c-secure: #ff7a5c;
+    --c-resilient: #5aa9ff;
+    --c-performant: #a98bff;
+    --c-cost: #5fd16a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}

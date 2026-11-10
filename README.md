@@ -43,6 +43,16 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
   aws iam delete-role --role-name saa-questions-role --profile saa
   ```
 
+## 画面(段階1-b、`frontend/`)
+
+- 構成: React + Vite + TypeScript + SCSS。アイコンは Google の Material Symbols。
+- 起動: `cd frontend && npm install && npm run dev` → `http://localhost:5173`
+- ビルド: `npm run build`(成功すれば `dist/` ができる。`dist/` はコミットしない)
+- 画面: 左のサイドバー(本番形式・使い方。ダッシュボードとキーワードクイズは準備中)と、出題設定(分野・問題数)。
+- データ: 開発中は `frontend/src/data/questions.json`(`data/questions.json` のコピー)を読む。API への切り替えは段階1-b-3。
+  - 問題を更新したら、`python3 scripts/yaml_to_json.py` のあと `cp data/questions.json frontend/src/data/` を実行する。
+- 元に戻す: `frontend/` フォルダを削除すれば、画面だけが消える(AWS 側には影響しない)。
+
 ## 元に戻す方法
 
 - アクセスキーが漏れたら: IAM → ユーザー → セキュリティ認証情報で無効化して削除。
