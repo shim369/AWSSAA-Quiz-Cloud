@@ -31,12 +31,29 @@ export function plannedCount(pool: number, count: Count): number {
   return count === 'all' ? pool : Math.min(count, pool)
 }
 
-/** ランダムに選ぶ(Fisher–Yates)。理由: 偏りなく並べ替えるため。元の配列は変えない。 */
-export function pickQuestions(all: Question[], settings: ExamSettings): Question[] {
-  const pool = [...filterQuestions(all, settings)]
-  for (let i = pool.length - 1; i > 0; i--) {
+/** 並べ替えた新しい配列を返す(Fisher–Yates)。理由: 偏りなく並べ替えるため。元の配列は変えない。 */
+export function shuffle<T>(items: readonly T[]): T[] {
+  const a = [...items]
+  for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
-    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+    ;[a[i], a[j]] = [a[j], a[i]]
   }
+  return a
+}
+
+/** ランダムに選ぶ。 */
+export function pickQuestions(all: Question[], settings: ExamSettings): Question[] {
+  const pool = shuffle(filterQuestions(all, settings))
   return pool.slice(0, plannedCount(pool.length, settings.count))
+}
+
+/** 正解の数(1なら単一選択、2以上なら複数選択)。 */
+export function answerCount(q: Question): number {
+  return q.choices.filter((c) => c.correct).length
+}
+
+/** 選んだ選択肢(元データでの位置)が、正解と完全に一致するか。 */
+export function isCorrect(q: Question, selected: readonly number[]): boolean {
+  const correct = q.choices.flatMap((c, i) => (c.correct ? [i] : []))
+  return correct.length === selected.length && correct.every((i) => selected.includes(i))
 }

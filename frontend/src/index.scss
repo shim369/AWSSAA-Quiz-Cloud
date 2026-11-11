@@ -11,6 +11,10 @@
   --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 8px 24px rgb(16 24 40 / 6%);
   --radius: 16px;
 
+  // 答え合わせの色(正解 / 不正解)。分野の色とは別に持つ
+  --ok: #1a8f3c;
+  --ng: #d6336c;
+
   // 分野ごとの色
   --c-secure: #d13212;
   --c-resilient: #0972d3;
@@ -30,6 +34,9 @@
     --border: #2a3649;
     --nav: #0b1018;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 30%);
+
+    --ok: #4cd37b;
+    --ng: #ff6b9a;
 
     --c-secure: #ff7a5c;
     --c-resilient: #5aa9ff;
