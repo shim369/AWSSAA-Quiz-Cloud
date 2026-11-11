@@ -13,12 +13,17 @@ export type Count = 10 | 20 | 'all'
 
 export interface ExamSettings {
   domains: Domain[] // 空なら全分野
+  tasks: string[] // タスクid(例 "4.2")。空なら絞り込まない
   count: Count
 }
 
-/** 条件に合う問題(分野で絞り込み)。 */
+/** 条件に合う問題(分野とタスクで絞り込み)。 */
 export function filterQuestions(all: Question[], settings: ExamSettings): Question[] {
-  return settings.domains.length === 0 ? all : all.filter((q) => settings.domains.includes(q.domain))
+  return all.filter(
+    (q) =>
+      (settings.domains.length === 0 || settings.domains.includes(q.domain)) &&
+      (settings.tasks.length === 0 || settings.tasks.includes(q.task)),
+  )
 }
 
 /** 今回の出題数。条件に合う問題より多くは出せない。 */

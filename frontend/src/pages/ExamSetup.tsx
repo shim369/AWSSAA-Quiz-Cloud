@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Domain, Question } from '../types'
+import { TASKS } from '../lib/tasks'
 import { DOMAINS, DOMAIN_LABEL, filterQuestions, plannedCount, type Count, type ExamSettings } from '../lib/exam'
 
 const COUNTS: { value: Count; label: string }[] = [
@@ -15,14 +16,27 @@ interface Props {
 
 export function ExamSetup({ questions, onStart }: Props) {
   const [domains, setDomains] = useState<Domain[]>([])
+  const [tasks, setTasks] = useState<string[]>([])
   const [count, setCount] = useState<Count>(10)
 
-  const settings: ExamSettings = { domains, count }
+  const settings: ExamSettings = { domains, tasks, count }
   const pool = filterQuestions(questions, settings).length
   const planned = plannedCount(pool, count)
 
-  const toggleDomain = (d: Domain) =>
-    setDomains((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]))
+  // 分野を選んでいるときは、その分野のタスクだけを表示する
+  const visibleTasks = TASKS.filter((t) => domains.length === 0 || domains.includes(t.domain))
+
+  const toggleDomain = (d: Domain) => {
+    const next = domains.includes(d) ? domains.filter((x) => x !== d) : [...domains, d]
+    setDomains(next)
+    // 表示から外れた分野のタスクは、選択も外す(見えない条件で絞り込まれないようにする)
+    setTasks((cur) =>
+      cur.filter((id) => next.length === 0 || next.includes(TASKS.find((t) => t.id === id)!.domain)),
+    )
+  }
+
+  const toggleTask = (id: string) =>
+    setTasks((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
 
   return (
     <section className="page">
@@ -64,6 +78,28 @@ export function ExamSetup({ questions, onStart }: Props) {
               </button>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className="field">
+          <legend>
+            タスク {tasks.length === 0 ? <small>(すべて)</small> : <small>({tasks.length}件選択中)</small>}
+          </legend>
+          <details className="tasks" open={tasks.length > 0 || undefined}>
+            <summary>タスクを選ぶ</summary>
+            <ul className="task-list">
+              {visibleTasks.map((t) => (
+                <li key={t.id}>
+                  <label className="task" data-domain={t.domain}>
+                    <input type="checkbox" checked={tasks.includes(t.id)} onChange={() => toggleTask(t.id)} />
+                    <span className="task__title">
+                      <b>{t.id}</b> {t.title}
+                    </span>
+                    <span className="task__count">{questions.filter((q) => q.task === t.id).length}問</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </details>
         </fieldset>
 
         <fieldset className="field">
