@@ -1,4 +1,6 @@
-"""POST /api/answers: 回答を DynamoDB(saa-answers)に1件保存する Lambda(HTTP API v2 想定)。
+"""回答の保存と集計をする Lambda(HTTP API v2 想定)。
+  POST /api/answers          回答を DynamoDB(saa-answers)に1件保存する
+  GET  /api/answers/summary  保存した回答を分野別に集計して返す
 
 環境変数:
   TABLE_NAME     DynamoDB テーブル名(既定 saa-answers)
@@ -75,6 +77,35 @@ def _validate(data: dict) -> str | None:
     return None
 
 
+def _summary() -> dict:
+    """全回答を分野別に数える。1人用で件数が少ないので、Query を全ページ読んで Lambda 側で集計する。"""
+    by_domain = {d: {"total": 0, "correct": 0} for d in sorted(DOMAINS)}
+    kwargs = {
+        "KeyConditionExpression": "#u = :u",
+        # 理由: user は DynamoDB の予約語。必要な列だけ読んで転送量を減らす
+        "ExpressionAttributeNames": {"#u": "user", "#d": "domain", "#c": "correct"},
+        "ExpressionAttributeValues": {":u": USER},
+        "ProjectionExpression": "#d, #c",
+    }
+    table = _get_table()
+    while True:
+        page = table.query(**kwargs)
+        for item in page.get("Items", []):
+            row = by_domain.get(item.get("domain"))
+            if row is None:
+                continue
+            row["total"] += 1
+            row["correct"] += 1 if item.get("correct") else 0
+        if "LastEvaluatedKey" not in page:
+            break
+        kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+    return {
+        "total": sum(r["total"] for r in by_domain.values()),
+        "correct": sum(r["correct"] for r in by_domain.values()),
+        "by_domain": by_domain,
+    }
+
+
 def lambda_handler(event, context=None):
     secret = os.environ.get("ORIGIN_SECRET")
     if secret:
@@ -82,7 +113,11 @@ def lambda_handler(event, context=None):
         if not hmac.compare_digest(given, secret):
             return _response(403, {"message": "forbidden"})
 
-    if event.get("requestContext", {}).get("http", {}).get("method") != "POST":
+    http = event.get("requestContext", {}).get("http", {})
+    if http.get("method") == "GET" and (http.get("path") or event.get("rawPath", "")).rstrip("/").endswith("/api/answers/summary"):
+        return _response(200, _summary())
+
+    if http.get("method") != "POST":
         return _response(405, {"message": "method not allowed"})
 
     data = _parse_body(event)

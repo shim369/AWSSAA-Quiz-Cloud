@@ -1,5 +1,11 @@
 import type { Domain, Question } from '../types'
 
+export interface Summary {
+  total: number
+  correct: number
+  by_domain: Record<Domain, { total: number; correct: number }>
+}
+
 export interface AnswerPayload {
   question_id: string
   domain: Domain
@@ -23,4 +29,11 @@ export async function fetchQuestions(signal?: AbortSignal): Promise<Question[]> 
   if (!res.ok) throw new Error(`問題の取得に失敗しました(HTTP ${res.status})`)
   const body = (await res.json()) as { questions: Question[] }
   return body.questions
+}
+
+/** 保存した回答の、分野別の集計を取得する。 */
+export async function fetchSummary(signal?: AbortSignal): Promise<Summary> {
+  const res = await fetch('/api/answers/summary', { signal })
+  if (!res.ok) throw new Error(`集計の取得に失敗しました(HTTP ${res.status})`)
+  return (await res.json()) as Summary
 }

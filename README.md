@@ -87,6 +87,21 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
   aws dynamodb delete-table --table-name saa-answers --profile saa
   ```
 
+## ダッシュボード(段階2-c)
+
+- API: `GET /api/answers/summary`。保存した回答を分野別に数えて `{total, correct, by_domain}` を返す(Lambda `saa-answers` が兼ねる)。
+- 画面: サイドバーの「ダッシュボード」。全体の正解数・正答率と、分野別のバー。回答がなければ「まだ回答がありません」。
+- AWS の変更(ap-northeast-1):
+  - IAM ロール `saa-answers-role` に `dynamodb:Query`(`saa-answers` のみ)を追加
+  - API Gateway にルート `GET /api/answers/summary`、Lambda に呼び出し許可 `apigw-invoke-summary`
+- 確認(`.env` を読み込んだ状態で): ヘッダーなし → 403、`-H "x-origin-verify: ${ORIGIN_SECRET}"` あり → 200 と集計。画面は `npm run dev` で開く。
+- 元に戻す:
+  ```
+  aws apigatewayv2 delete-route --api-id <API ID> --route-id <GET /api/answers/summary の RouteId> --profile saa
+  aws lambda remove-permission --function-name saa-answers --statement-id apigw-invoke-summary --profile saa
+  # IAM ポリシーは Action を "dynamodb:PutItem" だけに戻して put-role-policy し直す
+  ```
+
 ## 元に戻す方法
 
 - アクセスキーが漏れたら: IAM → ユーザー → セキュリティ認証情報で無効化して削除。

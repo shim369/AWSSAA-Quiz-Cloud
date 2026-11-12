@@ -12,7 +12,7 @@ interface Item {
 const ITEMS: Item[] = [
   { id: 'keyword', label: 'キーワードクイズ', icon: 'abc', disabledNote: '準備中' },
   { id: 'exam', label: '本番形式', icon: 'edit_note' },
-  { id: 'dashboard', label: 'ダッシュボード', icon: 'bar_chart', disabledNote: '準備中' },
+  { id: 'dashboard', label: 'ダッシュボード', icon: 'bar_chart' },
   { id: 'howto', label: '使い方', icon: 'help' },
 ]
 

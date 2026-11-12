@@ -17,6 +17,13 @@ class FakeTable:
     def put_item(self, Item):
         self.items.append(Item)
 
+    def query(self, **kwargs):
+        # 2ページに分けて返し、ページ送りの処理も確かめる
+        assert kwargs["ExpressionAttributeValues"] == {":u": "me"}
+        if "ExclusiveStartKey" not in kwargs:
+            return {"Items": self.items[:2], "LastEvaluatedKey": {"k": 1}}
+        return {"Items": self.items[2:]}
+
 
 GOOD = {"question_id": "E0012", "domain": "cost", "selected": [2, 0], "correct": True}
 
@@ -88,6 +95,47 @@ class HandlerTest(unittest.TestCase):
         self.assertEqual(call(headers={"x-origin-verify": "wrong"})[0], 403)
         self.assertEqual(call(headers={"x-origin-verify": "test-secret"})[0], 201)
         self.assertEqual(len(self.table.items), 1)  # 拒否された分は保存されない
+
+
+def get_summary(headers=None):
+    event = {
+        "requestContext": {"http": {"method": "GET", "path": "/api/answers/summary"}},
+        "headers": headers or {},
+    }
+    res = app.lambda_handler(event)
+    return res["statusCode"], json.loads(res["body"])
+
+
+class SummaryTest(unittest.TestCase):
+    def setUp(self):
+        self.table = FakeTable()
+        app._table = self.table
+        os.environ.pop("ORIGIN_SECRET", None)
+
+    def test_empty(self):
+        self.table.items = []
+        status, body = get_summary()
+        self.assertEqual(status, 200)
+        self.assertEqual(body["total"], 0)
+        self.assertEqual(body["by_domain"]["cost"], {"total": 0, "correct": 0})
+
+    def test_counts_by_domain_across_pages(self):
+        self.table.items = [
+            {"domain": "cost", "correct": True},
+            {"domain": "cost", "correct": False},
+            {"domain": "secure", "correct": True},  # 2ページ目
+            {"domain": "unknown", "correct": True},  # 想定外の分野は数えない
+        ]
+        _, body = get_summary()
+        self.assertEqual(body["total"], 3)
+        self.assertEqual(body["correct"], 2)
+        self.assertEqual(body["by_domain"]["cost"], {"total": 2, "correct": 1})
+        self.assertEqual(body["by_domain"]["secure"], {"total": 1, "correct": 1})
+
+    def test_secret_header(self):
+        os.environ["ORIGIN_SECRET"] = "test-secret"
+        self.assertEqual(get_summary()[0], 403)
+        self.assertEqual(get_summary({"x-origin-verify": "test-secret"})[0], 200)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import { Sidebar, type PageId } from './components/Sidebar'
 import { ExamSetup } from './pages/ExamSetup'
 import { ExamQuiz } from './pages/ExamQuiz'
 import { HowTo } from './pages/HowTo'
+import { Dashboard } from './pages/Dashboard'
 import './App.scss'
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; questions: Question[] }
@@ -62,6 +63,7 @@ function App() {
               onStart={(settings: ExamSettings) => setSession(pickQuestions(load.questions, settings))}
             />
           ))}
+        {page === 'dashboard' && <Dashboard />}
         {page === 'howto' && <HowTo />}
       </main>
     </div>
