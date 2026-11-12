@@ -593,6 +593,14 @@
   }
 }
 
+.save-note {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-sub);
+
+  &[data-state='error'] { color: var(--ng); }
+}
+
 .actions {
   margin-top: 20px;
 

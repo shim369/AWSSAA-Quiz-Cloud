@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Question } from '../types'
 import { DOMAIN_LABEL, DOMAINS, answerCount, isCorrect, shuffle } from '../lib/exam'
 import { Icon } from '../components/Icon'
+import { saveAnswer } from '../lib/api'
 
 const LETTERS = 'ABCDEFGH'
 
@@ -17,6 +18,7 @@ export function ExamQuiz({ questions, onExit }: Props) {
   const [selected, setSelected] = useState<number[]>([]) // 元データでの位置
   const [checked, setChecked] = useState(false)
   const [results, setResults] = useState<boolean[]>([])
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
   if (index >= questions.length) {
     return <ExamResult questions={questions} results={results} onExit={onExit} />
@@ -36,14 +38,21 @@ export function ExamQuiz({ questions, onExit }: Props) {
   }
 
   const check = () => {
+    const correct = isCorrect(q, selected)
     setChecked(true)
-    setResults((r) => [...r, isCorrect(q, selected)])
+    setResults((r) => [...r, correct])
+    // 保存の成否にかかわらず、クイズは止めない(失敗は小さく知らせるだけ)
+    setSaveState('saving')
+    saveAnswer({ question_id: q.question_id, domain: q.domain, selected: [...selected].sort((a, b) => a - b), correct })
+      .then(() => setSaveState('saved'))
+      .catch(() => setSaveState('error'))
   }
 
   const next = () => {
     setIndex((i) => i + 1)
     setSelected([])
     setChecked(false)
+    setSaveState('idle')
   }
 
   const correctNow = results[index]
@@ -129,6 +138,13 @@ export function ExamQuiz({ questions, onExit }: Props) {
               {correctNow ? '正解' : '不正解'}
             </p>
             {q.explanation && <p className="verdict__text">{q.explanation}</p>}
+            {saveState !== 'idle' && (
+              <p className="save-note" data-state={saveState} role="status">
+                {saveState === 'saving' && '回答を保存中…'}
+                {saveState === 'saved' && '回答を保存しました'}
+                {saveState === 'error' && '回答を保存できませんでした(クイズは続けられます)'}
+              </p>
+            )}
           </div>
         )}
 
