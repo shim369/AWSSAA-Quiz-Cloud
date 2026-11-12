@@ -49,9 +49,22 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
 - 起動: `cd frontend && npm install && npm run dev` → `http://localhost:5173`
 - ビルド: `npm run build`(成功すれば `dist/` ができる。`dist/` はコミットしない)
 - 画面: 左のサイドバー(本番形式・使い方。ダッシュボードとキーワードクイズは準備中)と、出題設定(分野・問題数)。
-- データ: 開発中は `frontend/src/data/questions.json`(`data/questions.json` のコピー)を読む。API への切り替えは段階1-b-3。
-  - 問題を更新したら、`python3 scripts/yaml_to_json.py` のあと `cp data/questions.json frontend/src/data/` を実行する。
+- データ: 問題は API(`/api/questions`)から取得する。`npm run dev` では、Vite が `/api` を API Gateway に中継し、秘密ヘッダーを付ける(設定は `frontend/vite.config.ts`)。
+  - 前提: ルートの `.env` に `API_URL` と `ORIGIN_SECRET` が入っていること(`.env.example` を参照。`.env` はコミットしない)。
+  - 問題を更新したら: `python3 scripts/yaml_to_json.py` → DynamoDB に再投入する。
 - 元に戻す: `frontend/` フォルダを削除すれば、画面だけが消える(AWS 側には影響しない)。
+
+## API(段階1-b-3、API Gateway)
+
+- API Gateway(HTTP API)`saa-quiz-api`、ルートは `GET /api/questions` のみ、ステージは `$default`。
+- スロットリング: 毎秒2件・バースト5件(野ざらし時の無料枠消費と課金を抑えるため)。
+- 保護: Lambda が秘密ヘッダー `x-origin-verify` を検証し、なければ 403。値は `.env` と Lambda の環境変数 `ORIGIN_SECRET`(コミットしない)。
+  - 段階1-c 以降は、CloudFront がこのヘッダーを付けて API を呼ぶ。
+- 確認(`.env` を読み込んだ状態で):
+  - ヘッダーなし → 403: `curl -s -o /dev/null -w '%{http_code}\n' "${API_URL}/api/questions"`
+  - ヘッダーあり → 200: `curl -s -o /dev/null -w '%{http_code}\n' -H "x-origin-verify: ${ORIGIN_SECRET}" "${API_URL}/api/questions"`
+- 元に戻す(削除): `aws apigatewayv2 delete-api --api-id <API_URL のホスト名の先頭部分> --profile saa`
+  - あわせて Lambda の許可を外す: `aws lambda remove-permission --function-name saa-questions --statement-id apigw-invoke --profile saa`
 
 ## 元に戻す方法
 
