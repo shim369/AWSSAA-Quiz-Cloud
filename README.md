@@ -66,6 +66,27 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
 - 元に戻す(削除): `aws apigatewayv2 delete-api --api-id <API_URL のホスト名の先頭部分> --profile saa`
   - あわせて Lambda の許可を外す: `aws lambda remove-permission --function-name saa-questions --statement-id apigw-invoke --profile saa`
 
+## 回答の保存(段階2-a)
+
+- API: `POST /api/answers`。本文は `{"question_id":"E0012","domain":"cost","selected":[0],"correct":true}`。成功すると 201 と `answered_at` を返す。
+  - `selected` は選択肢の「元データでの位置」。回答日時はサーバー側で付ける。入力が不正なら 400(保存されない)。
+- コード: `backend/answers/app.py`。テスト: `python3 -m unittest discover -s backend/answers -v` → `OK`
+- AWS 上のリソース(ap-northeast-1):
+  - DynamoDB `saa-answers`(キー `user` + `answered_at`、オンデマンド)
+  - IAM ロール `saa-answers-role`(`saa-answers` への PutItem とログ出力のみ)
+  - Lambda `saa-answers`(Python 3.12、128MB、10秒、VPC 外)、ログ `/aws/lambda/saa-answers`(保持7日)
+  - API Gateway `saa-quiz-api` のルート `POST /api/answers`
+- 確認: ヘッダーなしの POST は 403、正しいヘッダーと本文なら 201、不正な本文なら 400。
+- 元に戻す(削除):
+  ```
+  aws apigatewayv2 get-routes --api-id <API ID> --profile saa   # RouteId を調べて delete-route
+  aws lambda delete-function --function-name saa-answers --profile saa
+  aws logs delete-log-group --log-group-name /aws/lambda/saa-answers --profile saa
+  aws iam delete-role-policy --role-name saa-answers-role --policy-name saa-answers-access --profile saa
+  aws iam delete-role --role-name saa-answers-role --profile saa
+  aws dynamodb delete-table --table-name saa-answers --profile saa
+  ```
+
 ## 元に戻す方法
 
 - アクセスキーが漏れたら: IAM → ユーザー → セキュリティ認証情報で無効化して削除。
