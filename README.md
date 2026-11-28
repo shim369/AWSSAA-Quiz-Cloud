@@ -2,6 +2,20 @@
 
 AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の学習クイズを、ブラウザで使えるクラウド版にする個人開発。
 
+> **現在の状態(2026-11-28):AWS の環境は削除済みです。** S3 + CloudFront での公開と動作確認まで行ったあと、費用がかからないように、このアプリ用のリソースをすべて削除しました。以下の AWS に関する記述は、削除前の構成と手順の記録です。いま動かすには、リソースを作り直す必要があります(手順の完全な自動化はしていません)。
+
+## 画面
+
+画像のダッシュボードの数値は、サンプルデータです。
+
+| 出題設定(スマホ) | 答え合わせ(スマホ) | ダッシュボード(スマホ) |
+|---|---|---|
+| <img src="docs/images/mobile-setup.png" width="240" alt="出題設定の画面"> | <img src="docs/images/mobile-quiz.png" width="240" alt="答え合わせの画面"> | <img src="docs/images/mobile-dashboard.png" width="240" alt="ダッシュボードの画面"> |
+
+PC のダッシュボード:
+
+<img src="docs/images/pc-dashboard.png" width="720" alt="PC のダッシュボード画面">
+
 ## 構成
 
 - フロント: React + Vite + TypeScript(S3 に配置)
