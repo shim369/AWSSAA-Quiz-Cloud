@@ -54,5 +54,6 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.7;
+  overflow-wrap: anywhere; // 長い英数字(サービス名や ARN)でも画面からはみ出さない
   -webkit-font-smoothing: antialiased;
 }

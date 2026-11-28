@@ -34,7 +34,7 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
   - Lambda 関数 `saa-questions`(Python 3.12、128MB、10秒、VPC 外)
   - CloudWatch Logs `/aws/lambda/saa-questions`(保持7日)
 - 動作確認: `aws lambda invoke` にテスト用イベントを渡し、`count` が 38(cost 指定で 9)になる
-- 外部公開はしていない(API Gateway は段階1-c で作る)
+- 外部からは API Gateway と CloudFront 経由で呼ぶ(下の「API」「配信」を参照)
 - 削除(元に戻す):
   ```
   aws lambda delete-function --function-name saa-questions --profile saa
@@ -56,10 +56,10 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
 
 ## API(段階1-b-3、API Gateway)
 
-- API Gateway(HTTP API)`saa-quiz-api`、ルートは `GET /api/questions` のみ、ステージは `$default`。
+- API Gateway(HTTP API)`saa-quiz-api`、ステージは `$default`。ルートは `GET /api/questions`(回答の保存と集計は下の節で追加)。
 - スロットリング: 毎秒2件・バースト5件(野ざらし時の無料枠消費と課金を抑えるため)。
 - 保護: Lambda が秘密ヘッダー `x-origin-verify` を検証し、なければ 403。値は `.env` と Lambda の環境変数 `ORIGIN_SECRET`(コミットしない)。
-  - 段階1-c 以降は、CloudFront がこのヘッダーを付けて API を呼ぶ。
+  - 本番では、CloudFront がこのヘッダーを付けて API を呼ぶ。
 - 確認(`.env` を読み込んだ状態で):
   - ヘッダーなし → 403: `curl -s -o /dev/null -w '%{http_code}\n' "${API_URL}/api/questions"`
   - ヘッダーあり → 200: `curl -s -o /dev/null -w '%{http_code}\n' -H "x-origin-verify: ${ORIGIN_SECRET}" "${API_URL}/api/questions"`
@@ -101,6 +101,42 @@ AWS 認定ソリューションアーキテクト アソシエイト(SAA-C03)の
   aws lambda remove-permission --function-name saa-answers --statement-id apigw-invoke-summary --profile saa
   # IAM ポリシーは Action を "dynamodb:PutItem" だけに戻して put-role-policy し直す
   ```
+
+## 配信(段階1-c、S3 + CloudFront)
+
+### 使い方
+
+ブラウザで `.env` の `WEB_URL`(`https://xxxx.cloudfront.net`)を開き、Basic 認証のユーザー名とパスワード(`.env` の `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD`)を入れる。スマホでも同じ。
+
+### 構成
+
+- S3 バケット(`.env` の `WEB_BUCKET`): 非公開。画面のファイルを置く。
+- CloudFront ディストリビューション(`CF_DIST_ID`): HTTPS、`PriceClass_100`、WAF とアクセスログは使わない。
+  - `/*` → S3(OAC `saa-quiz-oac`)
+  - `/api/*` → API Gateway。秘密ヘッダー `x-origin-verify` を付ける。キャッシュ無効。
+  - 両方に CloudFront Function `saa-quiz-basic-auth`(Basic 認証)
+- バケットポリシー: このディストリビューションからの `s3:GetObject` だけを許可。
+
+### 画面の更新(`.env` を読み込んだ状態で、リポジトリのルートから)
+
+```
+(cd frontend && npm run build)
+aws s3 sync frontend/dist "s3://${WEB_BUCKET}" --delete --exclude index.html --cache-control 'public,max-age=31536000,immutable' --profile saa
+aws s3 cp frontend/dist/index.html "s3://${WEB_BUCKET}/index.html" --cache-control 'no-cache' --content-type 'text/html; charset=utf-8' --profile saa
+```
+
+古い画面が残るときは: `aws cloudfront create-invalidation --distribution-id "${CF_DIST_ID}" --paths '/*' --profile saa`
+
+### 確認
+
+認証なし → 401、認証あり → 画面と `/api/questions` が 200、S3 の URL に直接アクセス → 403、API Gateway の URL に直接アクセス → 403。
+
+### 元に戻す(公開をやめる)
+
+1. コンソールの CloudFront で対象を「無効化」し、反映を待ってから「削除」する(すぐ止めたいだけなら無効化でよい)。
+2. `aws s3 rm "s3://${WEB_BUCKET}" --recursive --profile saa`
+3. `aws s3api delete-bucket --bucket "${WEB_BUCKET}" --profile saa`
+4. CloudFront の関数 `saa-quiz-basic-auth` と OAC `saa-quiz-oac` はコンソールから削除する。
 
 ## 元に戻す方法
 
